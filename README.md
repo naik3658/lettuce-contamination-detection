@@ -1,239 +1,136 @@
-# 🥬 AI-Powered Lettuce Water Quality Detection
+# 🥬 AI-Powered Lettuce Water Quality Detection (Feature-Based Workflow)
 
 ## 📋 Project Overview
 
-This project implements an AI-based system to detect whether lettuce was grown using contaminated water or fresh water through visual analysis. The system uses deep learning with transfer learning to classify lettuce images and achieve 93.48% accuracy.
+This project detects whether lettuce was grown with fresh or contaminated water using image-derived features and a traditional machine learning classifier (Random Forest). The pipeline extracts interpretable features (color, texture, edge, shape) from each image and classifies them into two classes.
 
-## 🎯 Problem Statement
+## 🎯 Why Feature-Based?
 
-Traditional methods for detecting water contamination in vegetables require expensive laboratory testing and are destructive to the produce. This project addresses this challenge by developing a non-destructive, AI-based system that can quickly assess water quality through visual analysis of lettuce leaves.
+- **Interpretability**: Clear feature importance (which signals matter)
+- **Small Data Friendly**: Robust performance without large datasets
+- **Speed & Memory**: Faster training/inference, smaller artifacts
+- **Explainable**: Easier to justify decisions for research/thesis
+
+> The previous CNN/transfer-learning workflow is preserved under `src/legacy_cnn/` for reference.
 
 ## 🏗️ Architecture
 
-- **Model:** MobileNetV2 with transfer learning
-- **Input:** 128x128 RGB images
-- **Output:** Binary classification (Fresh Water / Contaminated)
-- **Accuracy:** 93.48% validation accuracy
-- **Framework:** TensorFlow/Keras
-- **Interface:** Streamlit web application
+- **Feature Extractor**: 24 features (RGB/HSV stats, Haralick-like texture, edge density, ratios, compactness)
+- **Classifier**: RandomForestClassifier
+- **Input**: 128×128 RGB images (resized for consistent features)
+- **Output**: Binary classification (Fresh Water / Contaminated)
+- **Interface**: Streamlit web application
 
 ## 📁 Project Structure
 
 ```
 lettuce_contamination_project/
 ├── data/
-│   ├── fresh_water/          # Fresh water lettuce images
-│   ├── contaminated/         # Contaminated lettuce images
-│   ├── aug_fresh_water/      # Augmented fresh water images
-│   └── aug_contaminated/     # Augmented contaminated images
+│   ├── fresh_water/
+│   ├── contaminated/
+│   ├── aug_fresh_water/
+│   └── aug_contaminated/
 ├── models/
-│   ├── lettuce_transfer_classifier.h5  # Trained model
-│   ├── training_history.pkl            # Training history
-│   ├── training_curves.png             # Training curves
-│   └── feature_comparison.png          # Feature visualization
+│   ├── feature_based_classifier.pkl
+│   ├── feature_extractor.pkl
+│   └── feature_based_confusion_matrix.png
 ├── src/
-│   ├── organize_lettuce_images.py      # Data organization script
-│   ├── augment_lettuce_images.py       # Data augmentation
-│   ├── train_with_history.py           # Model training with curves
-│   ├── simple_feature_visualization.py # Feature visualization
-│   ├── batch_evaluate_lettuce_model.py # Model evaluation
-│   ├── predict_lettuce_image.py        # Single image prediction
-│   ├── lettuce_predict_app.py          # Streamlit web app
-│   └── create_ppt_screenshots.py       # PPT visualization generation
-├── requirements.txt                     # Python dependencies
-├── README.md                           # This file
-└── Speaker_Notes_PPT.md               # Presentation speaker notes
+│   ├── feature_extraction_pipeline.py
+│   ├── train_feature_model.py
+│   ├── evaluate_feature_model.py
+│   ├── predict_lettuce_image.py        # uses feature-based model
+│   ├── lettuce_predict_app.py          # Streamlit (feature-based)
+│   ├── augment_lettuce_images.py
+│   ├── image_vs_feature_comparison.py
+│   ├── feature_explanation.py
+│   └── legacy_cnn/                     # preserved CNN workflow
+│       ├── train_lettuce_classifier.py
+│       ├── train_lettuce_transfer.py
+│       ├── batch_evaluate_lettuce_model.py
+│       ├── plot_training_curves.py
+│       └── gradcam_visualization.py
+├── README.md
+├── requirements.txt
+└── IMAGE_TO_FEATURE_VECTOR_GUIDE.md
 ```
 
 ## 🚀 Quick Start
 
-### Prerequisites
+### 1) Environment
+- Python 3.10 or 3.11 recommended
+- Create and activate venv, then install deps:
 
-- Python 3.10 or 3.11 (TensorFlow compatibility)
-- pip package manager
-
-### Installation
-
-1. **Clone the repository:**
-```bash
-git clone https://github.com/yourusername/lettuce-water-quality-detection.git
-cd lettuce-water-quality-detection
-```
-
-2. **Create virtual environment:**
 ```bash
 python -m venv venv
-source venv/bin/activate  # On Windows: venv\Scripts\activate
-```
-
-3. **Install dependencies:**
-```bash
+source venv/bin/activate  # Windows: venv\Scripts\activate
 pip install -r requirements.txt
 ```
 
-### Data Setup
+### 2) Data Setup
+- Place raw images:
+  - `data/fresh_water/`
+  - `data/contaminated/`
+- (Optional) Augment:
 
-1. **Organize your lettuce images:**
-   - Place fresh water lettuce images in `data/fresh_water/`
-   - Place contaminated lettuce images in `data/contaminated/`
-
-2. **Run data augmentation:**
 ```bash
 cd src
 python augment_lettuce_images.py
 ```
 
-### Model Training
-
-1. **Train the model:**
+### 3) Train Feature-Based Model
 ```bash
-python train_with_history.py
+cd src
+python train_feature_model.py
 ```
+Artifacts saved under `models/`:
+- `feature_based_classifier.pkl`
+- `feature_extractor.pkl`
+- `feature_based_confusion_matrix.png`
 
-2. **View training results:**
+### 4) Evaluate
 ```bash
-python plot_training_curves.py
+cd src
+python evaluate_feature_model.py
 ```
+Outputs accuracy, report, and saves a confusion matrix image to `models/`.
 
-### Model Evaluation
-
-1. **Evaluate on test images:**
+### 5) Predict (CLI)
 ```bash
-python batch_evaluate_lettuce_model.py
-```
-
-2. **Test single image:**
-```bash
+cd src
 python predict_lettuce_image.py
 ```
 
-### Web Application
-
-1. **Run Streamlit app:**
+### 6) Web App (Streamlit)
 ```bash
+cd src
 streamlit run lettuce_predict_app.py
 ```
+Open `http://localhost:8501` in your browser.
 
-2. **Open browser:** Navigate to `http://localhost:8501`
+## 🔍 Features Used (24 total)
+- **Color (RGB/HSV)**: Means, standard deviations
+- **Texture (grayscale)**: Energy, contrast, correlation (Haralick-inspired)
+- **Edges**: Edge density (Canny)
+- **Advanced**: Color variance, brightness mean, contrast ratio, green/red ratio, blue/red ratio, color entropy
+- **Shape**: Compactness, area/perimeter ratio
 
-## 📊 Results
+## 📊 Interpreting Results
+- Check `models/feature_based_confusion_matrix.png` after training
+- Feature importance is printed during training; higher importance = bigger influence
 
-### Model Performance
-- **Validation Accuracy:** 93.48%
-- **Training Accuracy:** 99.45%
-- **Best Epoch:** 7
-- **Dataset Size:** 228 images (182 training, 46 validation)
+## 🧩 Legacy CNN Workflow
+The original deep learning approach (MobileNetV2 transfer learning, Grad-CAM, training curves) is preserved under:
+- `src/legacy_cnn/`
 
-### Feature Visualization
-The model learns to focus on:
-- Leaf texture and color patterns
-- Visual anomalies (spots, discoloration)
-- Growth patterns and structural features
+Use this only for reference or reproduction of earlier results. The feature-based pipeline is the recommended default.
 
-## 🛠️ Usage Examples
+## 📚 References & Guides
+- See `IMAGE_TO_FEATURE_VECTOR_GUIDE.md` for motivations and comparisons
+- See `COMPLETE_IMAGE_PROCESSING_GUIDE.md` for end-to-end pipeline details
 
-### Single Image Prediction
-```python
-from src.predict_lettuce_image import predict_image
-
-# Predict a single image
-result = predict_image("path/to/lettuce_image.jpg")
-print(f"Prediction: {result['class']}")
-print(f"Confidence: {result['confidence']:.2f}")
-```
-
-### Batch Evaluation
-```python
-from src.batch_evaluate_lettuce_model import evaluate_model
-
-# Evaluate model on test dataset
-accuracy, confusion_matrix = evaluate_model()
-print(f"Overall Accuracy: {accuracy:.2f}%")
-```
-
-## 📈 Training Curves
-
-The model shows smooth learning progression without overfitting:
-- Training and validation accuracy curves follow similar patterns
-- Early convergence at epoch 7
-- Stable performance throughout training
-
-## 🔍 Feature Visualization
-
-The AI attention maps show what the model focuses on:
-- **Red areas:** High attention (model focus)
-- **Blue areas:** Low attention
-- **Fresh water:** Focuses on healthy leaf patterns
-- **Contaminated:** Detects visual anomalies
-
-## 🎯 Applications
-
-- **Agricultural Quality Control:** Farmers can assess irrigation water quality
-- **Food Safety Inspection:** Rapid screening of produce
-- **Consumer Protection:** Verify vegetable safety
-- **Research:** Study contamination effects on plant appearance
-
-## 🔬 Technical Details
-
-### Model Architecture
-- **Base Model:** MobileNetV2 (pre-trained on ImageNet)
-- **Transfer Learning:** Leverages features from millions of images
-- **Custom Layers:** Dense layers (128 → 64 → 2 neurons)
-- **Regularization:** Dropout (0.2) to prevent overfitting
-
-### Data Augmentation
-- Horizontal/Vertical flips
-- Random brightness/contrast
-- Rotation (±30 degrees)
-- Gaussian noise
-
-### Training Parameters
-- **Epochs:** 15
-- **Batch Size:** 16
-- **Optimizer:** Adam
-- **Loss Function:** Categorical crossentropy
-- **Validation Split:** 20%
-
-## 📚 References
-
-1. Zhou, Y., et al. (2023). "Detection of lead and cadmium in lettuce using fluorescence hyperspectral imaging and machine learning." *Food Chemistry*, 405, 134-142.
-
-2. Chen, Y., et al. (2022). "Rapid detection of cadmium in lettuce leaves using FTIR spectroscopy and machine learning." *Spectrochimica Acta Part A: Molecular and Biomolecular Spectroscopy*, 268, 120-135.
-
-3. Li, J., et al. (2021). "Detection of pesticide residues in vegetables using visible/near-infrared hyperspectral imaging and chemometrics." *Food Analytical Methods*, 14(8), 1567-1578.
-
-## 🤝 Contributing
-
-1. Fork the repository
-2. Create a feature branch (`git checkout -b feature/amazing-feature`)
-3. Commit your changes (`git commit -m 'Add amazing feature'`)
-4. Push to the branch (`git push origin feature/amazing-feature`)
-5. Open a Pull Request
+## 🛠️ Notes
+- Use absolute paths implicitly handled by the code (no need to `cd` to specific folders)
+- Ensure dataset folders exist and contain images before training
 
 ## 📄 License
-
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
-
-## 👨‍💻 Author
-
-**Karthik Naik**
-- **Student ID:** 2024PCP5320
-- **Program:** CSE M.Tech
-- **Guide:** Dr. Namita Mittal
-- **Institution:** MNIT Jaipur
-
-## 🙏 Acknowledgments
-
-- Dr. Namita Mittal for guidance and supervision
-- MNIT Jaipur for academic support
-- Open source community for tools and libraries
-
-## 📞 Contact
-
-For questions or collaboration, please contact:
-- **Email:** [your-email@example.com]
-- **GitHub:** [@yourusername]
-
----
-
-**⭐ Star this repository if you find it helpful!** 
+MIT (see `LICENSE`) 

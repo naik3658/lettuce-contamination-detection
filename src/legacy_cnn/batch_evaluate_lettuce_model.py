@@ -11,8 +11,8 @@ model = tf.keras.models.load_model("../models/lettuce_classifier.h5")
 
 # Folders to evaluate
 folders = [
-    ("../data/aug_fresh_water", 0),      # 0 = Fresh Water
-    ("../data/aug_contaminated", 1)      # 1 = Contaminated
+    ("../data/aug_fresh_water", 0),
+    ("../data/aug_contaminated", 1)
 ]
 
 X = []
@@ -52,4 +52,6 @@ plt.show()
 
 # Classification report
 print("\nClassification Report:")
-print(classification_report(y_true, y_pred, target_names=class_names)) 
+print(classification_report(y_true, y_pred, target_names=class_names))
+
+
